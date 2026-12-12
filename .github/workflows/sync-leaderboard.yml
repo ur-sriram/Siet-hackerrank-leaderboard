@@ -1,0 +1,57 @@
+name: Sync HackerRank leaderboard
+
+on:
+  schedule:
+    # Every 30 minutes. The contest ends on 2026-12-13, so this keeps the board
+    # close to live without hammering HackerRank.
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: leaderboard-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade requests
+
+      - name: Verify required secrets
+        env:
+          HR_EMAIL: ${{ secrets.HR_EMAIL }}
+          HR_PASSWORD: ${{ secrets.HR_PASSWORD }}
+          LEADERBOARD_API_URL: ${{ secrets.LEADERBOARD_API_URL }}
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+        run: |
+          missing=""
+          [ -n "$HR_EMAIL" ] || missing="$missing HR_EMAIL"
+          [ -n "$HR_PASSWORD" ] || missing="$missing HR_PASSWORD"
+          [ -n "$LEADERBOARD_API_URL" ] || missing="$missing LEADERBOARD_API_URL"
+          [ -n "$SYNC_TOKEN" ] || missing="$missing SYNC_TOKEN"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing"
+            exit 1
+          fi
+          echo "all required secrets are present"
+
+      - name: Synchronise leaderboard
+        env:
+          HR_EMAIL: ${{ secrets.HR_EMAIL }}
+          HR_PASSWORD: ${{ secrets.HR_PASSWORD }}
+          LEADERBOARD_API_URL: ${{ secrets.LEADERBOARD_API_URL }}
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          HR_CONTEST: ${{ vars.HR_CONTEST }}
+          HR_CHALLENGE: ${{ vars.HR_CHALLENGE }}
+        run: python scripts/sync_leaderboard.py

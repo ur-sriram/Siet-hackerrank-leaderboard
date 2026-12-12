@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="Private SIET community leaderboard for the HackerRank Orchestrate December 2026 hackathon." />
+<title>SIET HackerRank — Community Leaderboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/css/styles.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1220'/%3E%3Ctext x='16' y='22' font-size='15' font-family='monospace' font-weight='700' fill='%2338bdf8' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="bg-glow" aria-hidden="true"></div>
+
+<!-- ============ LOGIN GATE ============ -->
+<div class="auth-gate" id="authGate" hidden>
+  <form class="auth-card" id="loginForm" autocomplete="on">
+    <div class="auth-logo" aria-hidden="true">
+      <span class="logo-mark">SIET</span>
+    </div>
+    <h1 class="auth-title">Community Leaderboard</h1>
+    <p class="auth-sub">Sign in to view the private SIET leaderboard for<br /><strong>HackerRank Orchestrate — December '26</strong></p>
+
+    <label class="field">
+      <span class="field-label">Community access code</span>
+      <input type="password" id="loginPassword" name="password" placeholder="Enter access code" required
+             autocomplete="current-password" spellcheck="false" />
+    </label>
+
+    <button type="submit" class="btn btn-primary btn-block" id="loginBtn">
+      <span class="btn-label">Unlock leaderboard</span>
+    </button>
+
+    <p class="auth-msg" id="loginMsg" role="status" aria-live="polite"></p>
+    <p class="auth-note">Access is restricted to SIET participants. Sessions expire after inactivity.</p>
+  </form>
+</div>
+
+<!-- ============ APP ============ -->
+<div class="app" id="app" hidden>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="logo-mark small">SIET</span>
+        <div class="brand-text">
+          <strong>HackerRank Community</strong>
+          <span>Orchestrate December '26</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="sync-chip" id="syncChip" title="Last successful synchronization">
+          <span class="dot" id="syncDot"></span>
+          <span id="syncText">never synced</span>
+        </div>
+        <button class="btn btn-ghost" id="refreshBtn" title="Refresh leaderboard data">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          <span class="hide-sm">Refresh</span>
+        </button>
+        <button class="btn btn-ghost" id="logoutBtn" title="Sign out">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+          <span class="hide-sm">Sign out</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="offline-banner" id="offlineBanner" hidden>
+      <span class="pulse"></span> You appear to be offline. Showing the last known good data.
+    </div>
+
+    <section class="hero">
+      <div class="hero-text">
+        <h2>SIET Private Leaderboard</h2>
+        <p>Live standings for our college in the global <em>HackerRank Orchestrate December '26</em> hackathon. Anyone can add a participant — the community registry is shared and permanent.</p>
+      </div>
+      <button class="btn btn-primary btn-add" id="addBtn">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Add Participant
+      </button>
+    </section>
+
+    <!-- stat cards -->
+    <section class="stats" id="stats">
+      <div class="stat"><span class="stat-label">Participants</span><strong class="stat-value" id="statTotal">—</strong><span class="stat-foot" id="statTotalFoot">registered in SIET registry</span></div>
+      <div class="stat"><span class="stat-label">Best rank</span><strong class="stat-value accent" id="statBestRank">—</strong><span class="stat-foot" id="statBestRankFoot">highest global position</span></div>
+      <div class="stat"><span class="stat-label">Top score</span><strong class="stat-value" id="statTopScore">—</strong><span class="stat-foot" id="statTopScoreFoot">highest points</span></div>
+      <div class="stat"><span class="stat-label">Average rank</span><strong class="stat-value" id="statAvgRank">—</strong><span class="stat-foot">across all ranked members</span></div>
+    </section>
+
+    <!-- podium -->
+    <section class="podium-wrap" id="podiumWrap" hidden>
+      <h3 class="section-title"><span class="bar"></span>Top performers</h3>
+      <div class="podium" id="podium"></div>
+    </section>
+
+    <!-- table -->
+    <section class="panel">
+      <div class="panel-head">
+        <h3 class="section-title"><span class="bar"></span>Standings</h3>
+        <div class="panel-tools">
+          <div class="search">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+            <input type="search" id="searchInput" placeholder="Search name or username…" aria-label="Search participants" />
+          </div>
+          <div class="seg" role="group" aria-label="Sort leaderboard">
+            <button class="seg-btn is-active" data-sort="rank">Rank</button>
+            <button class="seg-btn" data-sort="score">Score</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="lb" id="lbTable">
+          <thead>
+            <tr>
+              <th class="c-rank">#</th>
+              <th>Participant</th>
+              <th class="c-user">HackerRank username</th>
+              <th class="c-score">Score</th>
+              <th class="c-solved">Solved</th>
+              <th class="c-move">Move</th>
+              <th class="c-act"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="lbBody"></tbody>
+        </table>
+      </div>
+
+      <div class="empty" id="emptyState" hidden>
+        <div class="empty-art" aria-hidden="true">⌘</div>
+        <h4>No participants yet</h4>
+        <p>Be the first — add a HackerRank username to start your college leaderboard.</p>
+        <button class="btn btn-primary" id="emptyAddBtn">Add the first participant</button>
+      </div>
+
+      <div class="skeleton" id="skeleton" hidden>
+        <div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span>SIET HackerRank Community Leaderboard</span>
+      <span class="dot-sep">•</span>
+      <span id="footSync">Last sync: never</span>
+      <span class="dot-sep">•</span>
+      <span id="footCount">0 participants</span>
+    </footer>
+  </main>
+</div>
+
+<!-- ============ ADD MODAL ============ -->
+<div class="modal-backdrop" id="addModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+    <div class="modal-head">
+      <h3 id="addTitle">Add participant</h3>
+      <button class="icon-btn" data-close="addModal" aria-label="Close">&times;</button>
+    </div>
+    <form id="addForm" class="modal-body">
+      <p class="modal-hint">Enter the exact HackerRank username of a SIET participant. The username must already exist on HackerRank.</p>
+      <label class="field">
+        <span class="field-label">HackerRank username</span>
+        <input type="text" id="addUsername" name="username" placeholder="e.g. sriramphile" required
+               autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60" />
+      </label>
+      <p class="field-error" id="addError" role="alert" aria-live="assertive"></p>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close="addModal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="addSubmit">Add to leaderboard</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ DELETE MODAL ============ -->
+<div class="modal-backdrop" id="deleteModal" hidden>
+  <div class="modal modal-danger" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+    <div class="modal-head">
+      <h3 id="delTitle">Remove participant</h3>
+      <button class="icon-btn" data-close="deleteModal" aria-label="Close">&times;</button>
+    </div>
+    <form id="deleteForm" class="modal-body">
+      <div class="danger-note">
+        <strong id="delName">this participant</strong> will be permanently removed from the SIET community
+        leaderboard. Their HackerRank data and global standing are untouched — only the college registration is deleted.
+      </div>
+      <label class="field">
+        <span class="field-label">Administrator password</span>
+        <input type="password" id="delPassword" name="password" placeholder="Enter admin password" required
+               autocomplete="off" spellcheck="false" />
+      </label>
+      <p class="field-error" id="delError" role="alert" aria-live="assertive"></p>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close="deleteModal">Cancel</button>
+        <button type="submit" class="btn btn-danger" id="delSubmit">Delete permanently</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+<script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+project_id = "siet-hackerrank-leaderboard"
+
+[functions.api]
+verify_jwt = false
